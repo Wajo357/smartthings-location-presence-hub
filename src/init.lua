@@ -1,5 +1,7 @@
 local capabilities = require "st.capabilities"
 local Driver = require "st.driver"
+local cosock = require "cosock"
+local socket = cosock.socket
 
 local CAP_PLACE = capabilities["yellowdrum27443.memberPlace"]
 local CAP_CUSTOM_PLACE = capabilities["yellowdrum27443.customPlace"]
@@ -57,11 +59,7 @@ local function emit_current_duration(device, slot_id)
 end
 
 local function cancel_slot_timer(device, slot_id)
-  local timer = device:get_field("timer_" .. slot_id)
-  if timer then
-    device.thread:cancel_timer(timer)
-    device:set_field("timer_" .. slot_id, nil)
-  end
+  device:set_field("timer_" .. slot_id, nil)
 end
 
 local function commit_slot_place(device, slot_id, place_name, log_transition)
@@ -96,11 +94,14 @@ local function handle_slot_change(device, slot_id, target_place)
   local current = device:get_field("place_" .. slot_id) or "Away"
   if place == current then
     cancel_slot_timer(device, slot_id)
+    emit_to_comp(device, slot_id, CAP_PLACE.place(place))
+    emit_to_comp(device, slot_id, CAP_CUSTOM_PLACE.customPlace(place))
+    emit_current_duration(device, slot_id)
     update_occupancy_only(device)
     return
   end
 
-  local delay_min = 0
+  local delay_min
   if place:lower() == "home" then
     delay_min = (device.preferences and tonumber(device.preferences.arrivalDelayMin)) or 0
   else
@@ -109,12 +110,17 @@ local function handle_slot_change(device, slot_id, target_place)
 
   cancel_slot_timer(device, slot_id)
   if delay_min > 0 then
+    emit_to_comp(device, slot_id, CAP_PLACE.place(place))
+    emit_to_comp(device, slot_id, CAP_CUSTOM_PLACE.customPlace(place))
     emit_to_comp(device, slot_id, CAP_SUMMARY.summary({ value = string.format("%s (switching to %s in %dm)", current, place, delay_min) }, { state_change = true }))
-    local timer = device.thread:call_with_delay(delay_min * 60, function()
+    local token = tostring(os.time()) .. "-" .. tostring(math.random(1000000))
+    device:set_field("timer_" .. slot_id, token)
+    cosock.spawn(function()
+      socket.sleep(delay_min * 60)
+      if device:get_field("timer_" .. slot_id) ~= token then return end
       device:set_field("timer_" .. slot_id, nil)
       commit_slot_place(device, slot_id, place, true)
-    end, "delay-" .. slot_id)
-    device:set_field("timer_" .. slot_id, timer)
+    end)
   else
     commit_slot_place(device, slot_id, place, true)
   end

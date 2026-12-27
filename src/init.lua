@@ -46,7 +46,7 @@ local function update_household_occupancy(driver)
     else
       total_members = total_members + 1
       local place = dev:get_field("current_place") or "Home"
-      if place == "Home" then
+      if place:lower() == "home" then
         home_count = home_count + 1
       end
     end
@@ -78,7 +78,7 @@ local function commit_place(driver, device, place_name, reset_timer_ts)
   device:set_field("current_place", place, { persist = true })
   device:set_field("pending_target", nil)
 
-  local is_home = (place == "Home")
+  local is_home = (place:lower() == "home")
   device:emit_event(CAP_PLACE.place(place))
   device:emit_event(capabilities.presenceSensor.presence(is_home and "present" or "not present"))
   device:emit_event(capabilities.switch.switch(is_home and "on" or "off"))
@@ -98,7 +98,7 @@ local function handle_place_change(driver, device, target_place)
   end
 
   local delay_min = 0
-  if place == "Home" then
+  if place:lower() == "home" then
     delay_min = (device.preferences and tonumber(device.preferences.arrivalDelayMin)) or 0
   else
     delay_min = (device.preferences and tonumber(device.preferences.departureDelayMin)) or 0
@@ -191,6 +191,9 @@ local vp_driver = Driver("virtual-presence", {
     [CAP_PLACE.ID] = {
       [CAP_PLACE.commands.setPlace.NAME] = function(driver, device, cmd)
         handle_place_change(driver, device, (cmd.args and (cmd.args.place or cmd.args[1])) or "Home")
+      end,
+      [CAP_PLACE.commands.setCustomPlace.NAME] = function(driver, device, cmd)
+        handle_place_change(driver, device, (cmd.args and (cmd.args.customPlace or cmd.args[1])) or "Away")
       end
     },
     [capabilities.switch.ID] = {

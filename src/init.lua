@@ -3,7 +3,7 @@ local Driver = require "st.driver"
 
 local CAP_PLACE = capabilities["yellowdrum27443.memberPlace"]
 local CAP_SUMMARY = capabilities["yellowdrum27443.presenceSummary"]
-local HOUSEHOLD_DNI = "vpresence-household-master"
+local MEMBER_SLOTS = { "member1", "member2", "member3", "member4", "member5", "member6" }
 
 local function format_elapsed(since_ts)
   local diff = math.max(0, os.time() - (tonumber(since_ts) or os.time()))
@@ -19,81 +19,82 @@ local function format_elapsed(since_ts)
   end
 end
 
-local function is_household_device(device)
-  return device.device_network_id == HOUSEHOLD_DNI
+local function emit_to_comp(device, comp_id, event)
+  if comp_id == "main" then
+    device:emit_event(event)
+  else
+    local comp = device.profile and device.profile.components and device.profile.components[comp_id]
+    if comp then device:emit_component_event(comp, event) end
+  end
 end
 
-local function refresh_member_summary(device)
-  if is_household_device(device) then return end
-  local place = device:get_field("current_place") or "Home"
-  local since_ts = device:get_field("place_since") or os.time()
-  local pending = device:get_field("pending_target")
+local function get_tracked_count(device)
+  local n = (device.preferences and tonumber(device.preferences.trackedMemberCount)) or 2
+  return math.max(1, math.min(6, math.floor(n)))
+end
+
+local function refresh_slot_summary(device, slot_id, idx, tracked_n)
+  if idx > tracked_n then
+    emit_to_comp(device, slot_id, CAP_SUMMARY.summary("Unused slot"))
+    return
+  end
+  local place = device:get_field("place_" .. slot_id) or "Away"
+  local since_ts = device:get_field("since_" .. slot_id) or os.time()
+  local pending = device:get_field("pending_" .. slot_id)
   local text = string.format("%s • %s", place, format_elapsed(since_ts))
   if pending and pending ~= "" then
-    text = string.format("%s (switching to %s...)", text, pending)
+    text = string.format("%s (to %s...)", text, pending)
   end
-  device:emit_event(CAP_SUMMARY.summary(text))
+  emit_to_comp(device, slot_id, CAP_SUMMARY.summary(text))
 end
 
-local function update_household_occupancy(driver)
-  local household_dev = nil
-  local total_members = 0
+local function refresh_all_hub(device)
+  local tracked_n = get_tracked_count(device)
   local home_count = 0
-
-  for _, dev in ipairs(driver:get_devices()) do
-    if is_household_device(dev) then
-      household_dev = dev
-    else
-      total_members = total_members + 1
-      local place = dev:get_field("current_place") or "Home"
-      if place:lower() == "home" then
-        home_count = home_count + 1
-      end
+  for idx, slot_id in ipairs(MEMBER_SLOTS) do
+    local place = device:get_field("place_" .. slot_id) or "Away"
+    if idx <= tracked_n and place:lower() == "home" then
+      home_count = home_count + 1
     end
+    refresh_slot_summary(device, slot_id, idx, tracked_n)
   end
-
-  if not household_dev then return end
   local anyone_home = (home_count > 0)
-  household_dev:emit_event(capabilities.presenceSensor.presence(anyone_home and "present" or "not present"))
-  household_dev:emit_event(capabilities.switch.switch(anyone_home and "on" or "off"))
-  local label = string.format("%d of %d Home (%s)", home_count, total_members, anyone_home and "Occupied" or "Empty")
-  household_dev:emit_event(CAP_SUMMARY.summary(label))
+  device:emit_event(capabilities.presenceSensor.presence(anyone_home and "present" or "not present"))
+  device:emit_event(capabilities.switch.switch(anyone_home and "on" or "off"))
+  device:emit_event(CAP_SUMMARY.summary(string.format("%d of %d Home (%s)", home_count, tracked_n, anyone_home and "Occupied" or "Empty")))
 end
 
-local function cancel_pending_timer(device)
-  local timer = device:get_field("transition_timer")
+local function cancel_slot_timer(device, slot_id)
+  local timer = device:get_field("timer_" .. slot_id)
   if timer then
     device.thread:cancel_timer(timer)
-    device:set_field("transition_timer", nil)
+    device:set_field("timer_" .. slot_id, nil)
   end
-  device:set_field("pending_target", nil)
+  device:set_field("pending_" .. slot_id, nil)
 end
 
-local function commit_place(driver, device, place_name, reset_timer_ts)
-  local place = (place_name and place_name ~= "") and place_name or "Home"
-  local prev = device:get_field("current_place")
-  if reset_timer_ts or not device:get_field("place_since") or prev ~= place then
-    device:set_field("place_since", os.time(), { persist = true })
+local function commit_slot_place(device, slot_id, place_name, reset_ts)
+  local place = (place_name and place_name ~= "") and place_name or "Away"
+  local prev = device:get_field("place_" .. slot_id)
+  if reset_ts or not device:get_field("since_" .. slot_id) or prev ~= place then
+    device:set_field("since_" .. slot_id, os.time(), { persist = true })
   end
-  device:set_field("current_place", place, { persist = true })
-  device:set_field("pending_target", nil)
+  device:set_field("place_" .. slot_id, place, { persist = true })
+  device:set_field("pending_" .. slot_id, nil)
 
   local is_home = (place:lower() == "home")
-  device:emit_event(CAP_PLACE.place(place))
-  device:emit_event(capabilities.presenceSensor.presence(is_home and "present" or "not present"))
-  device:emit_event(capabilities.switch.switch(is_home and "on" or "off"))
-  refresh_member_summary(device)
-  update_household_occupancy(driver)
+  emit_to_comp(device, slot_id, CAP_PLACE.place(place))
+  emit_to_comp(device, slot_id, capabilities.presenceSensor.presence(is_home and "present" or "not present"))
+  emit_to_comp(device, slot_id, capabilities.switch.switch(is_home and "on" or "off"))
+  refresh_all_hub(device)
 end
 
-local function handle_place_change(driver, device, target_place)
-  if is_household_device(device) then return end
-  local place = (target_place and target_place ~= "") and target_place or "Home"
-  local current = device:get_field("current_place") or "Home"
-
+local function handle_slot_change(device, slot_id, target_place)
+  local place = (target_place and target_place ~= "") and target_place or "Away"
+  local current = device:get_field("place_" .. slot_id) or "Away"
   if place == current then
-    cancel_pending_timer(device)
-    refresh_member_summary(device)
+    cancel_slot_timer(device, slot_id)
+    refresh_all_hub(device)
     return
   end
 
@@ -104,79 +105,37 @@ local function handle_place_change(driver, device, target_place)
     delay_min = (device.preferences and tonumber(device.preferences.departureDelayMin)) or 0
   end
 
-  cancel_pending_timer(device)
+  cancel_slot_timer(device, slot_id)
   if delay_min > 0 then
-    device:set_field("pending_target", place)
-    refresh_member_summary(device)
+    device:set_field("pending_" .. slot_id, place)
+    refresh_all_hub(device)
     local timer = device.thread:call_with_delay(delay_min * 60, function()
-      device:set_field("transition_timer", nil)
-      commit_place(driver, device, place, true)
-    end, "place-delay")
-    device:set_field("transition_timer", timer)
+      device:set_field("timer_" .. slot_id, nil)
+      commit_slot_place(device, slot_id, place, true)
+    end, "delay-" .. slot_id)
+    device:set_field("timer_" .. slot_id, timer)
   else
-    commit_place(driver, device, place, true)
+    commit_slot_place(device, slot_id, place, true)
   end
-end
-
-local function count_member_devices(driver)
-  local n = 0
-  for _, dev in ipairs(driver:get_devices()) do
-    if not is_household_device(dev) then n = n + 1 end
-  end
-  return n
-end
-
-local function create_member_device(driver, index)
-  driver:try_create_device({
-    type = "LAN",
-    device_network_id = string.format("vpresence-%d-%d", os.time(), index),
-    label = string.format("Member Presence %d", index),
-    profile = "virtual-presence",
-    manufacturer = "Community",
-    model = "Virtual Presence Sensor"
-  })
-end
-
-local function ensure_household_device(driver)
-  for _, dev in ipairs(driver:get_devices()) do
-    if is_household_device(dev) then return end
-  end
-  driver:try_create_device({
-    type = "LAN",
-    device_network_id = HOUSEHOLD_DNI,
-    label = "Household Occupancy",
-    profile = "household-occupancy",
-    manufacturer = "Community",
-    model = "Household Occupancy Sensor"
-  })
 end
 
 local function discovery_handler(driver)
-  if count_member_devices(driver) == 0 then
-    create_member_device(driver, 1)
+  if #driver:get_devices() == 0 then
+    driver:try_create_device({
+      type = "LAN",
+      device_network_id = "vpresence-household-hub-1",
+      label = "Household Presence Hub",
+      profile = "household-hub",
+      manufacturer = "Community",
+      model = "All-in-One Presence Hub"
+    })
   end
 end
 
-local function device_init(driver, device)
-  if is_household_device(device) then
-    update_household_occupancy(driver)
-  else
-    local saved = device:get_field("current_place") or "Home"
-    commit_place(driver, device, saved, false)
-  end
-end
-
-local function info_changed(driver, device, _, args)
-  if is_household_device(device) then return end
-  local old_prefs = (args and args.old_st_store and args.old_st_store.preferences) or {}
-  local new_prefs = device.preferences or {}
-
-  if old_prefs.addMemberTrigger ~= nil and new_prefs.addMemberTrigger ~= nil and old_prefs.addMemberTrigger ~= new_prefs.addMemberTrigger then
-    create_member_device(driver, count_member_devices(driver) + 1)
-  end
-
-  if new_prefs.enableHouseholdDevice == true and old_prefs.enableHouseholdDevice ~= true then
-    ensure_household_device(driver)
+local function device_init(_, device)
+  for _, slot_id in ipairs(MEMBER_SLOTS) do
+    local saved = device:get_field("place_" .. slot_id) or "Away"
+    commit_slot_place(device, slot_id, saved, false)
   end
 end
 
@@ -185,45 +144,37 @@ local vp_driver = Driver("virtual-presence", {
   lifecycle_handlers = {
     init = device_init,
     added = device_init,
-    infoChanged = info_changed
+    infoChanged = function(_, device) refresh_all_hub(device) end
   },
   capability_handlers = {
     [CAP_PLACE.ID] = {
-      [CAP_PLACE.commands.setPlace.NAME] = function(driver, device, cmd)
-        handle_place_change(driver, device, (cmd.args and (cmd.args.place or cmd.args[1])) or "Home")
+      [CAP_PLACE.commands.setPlace.NAME] = function(_, device, cmd)
+        if cmd.component ~= "main" then
+          handle_slot_change(device, cmd.component, (cmd.args and (cmd.args.place or cmd.args[1])) or "Home")
+        end
       end,
-      [CAP_PLACE.commands.setCustomPlace.NAME] = function(driver, device, cmd)
-        handle_place_change(driver, device, (cmd.args and (cmd.args.customPlace or cmd.args[1])) or "Away")
+      [CAP_PLACE.commands.setCustomPlace.NAME] = function(_, device, cmd)
+        if cmd.component ~= "main" then
+          handle_slot_change(device, cmd.component, (cmd.args and (cmd.args.customPlace or cmd.args[1])) or "Away")
+        end
       end
     },
     [capabilities.switch.ID] = {
-      [capabilities.switch.commands.on.NAME] = function(driver, device)
-        if not is_household_device(device) then handle_place_change(driver, device, "Home") end
+      [capabilities.switch.commands.on.NAME] = function(_, device, cmd)
+        if cmd.component ~= "main" then handle_slot_change(device, cmd.component, "Home") end
       end,
-      [capabilities.switch.commands.off.NAME] = function(driver, device)
-        if not is_household_device(device) then handle_place_change(driver, device, "Away") end
+      [capabilities.switch.commands.off.NAME] = function(_, device, cmd)
+        if cmd.component ~= "main" then handle_slot_change(device, cmd.component, "Away") end
       end
     },
     [capabilities.refresh.ID] = {
-      [capabilities.refresh.commands.refresh.NAME] = function(driver, device)
-        if is_household_device(device) then
-          update_household_occupancy(driver)
-        else
-          refresh_member_summary(device)
-          update_household_occupancy(driver)
-        end
-      end
+      [capabilities.refresh.commands.refresh.NAME] = function(_, device) refresh_all_hub(device) end
     }
   }
 })
 
 vp_driver:call_on_schedule(60, function()
-  for _, dev in ipairs(vp_driver:get_devices()) do
-    if not is_household_device(dev) then
-      refresh_member_summary(dev)
-    end
-  end
-  update_household_occupancy(vp_driver)
+  for _, dev in ipairs(vp_driver:get_devices()) do refresh_all_hub(dev) end
 end, "presence-duration-tick")
 
 vp_driver:run()

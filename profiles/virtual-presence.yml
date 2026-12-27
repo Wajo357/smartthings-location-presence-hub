@@ -34,16 +34,23 @@ preferences:
       minimum: 0
       maximum: 15
       default: 0
+  - name: createAllInOneDevice
+    title: Create All-in-One Multi-Member
+    description: Flip ON to create a single multi-component device for up to 5 members
+    required: false
+    preferenceType: boolean
+    definition:
+      default: false
   - name: enableHouseholdDevice
-    title: Enable Household Occupancy Device
-    description: Toggle ON to create a master 'Household Occupancy' sensor showing how many people are home
+    title: Enable Standalone Household Oc
+    description: Toggle ON to create a separate master 'Household Occupancy' sensor
     required: false
     preferenceType: boolean
     definition:
       default: false
   - name: addMemberTrigger
-    title: Create Another Member Device
-    description: Flip this switch (ON or OFF) to spawn one additional Member Presence device
+    title: Create Another Individual Memb
+    description: Flip this switch (ON or OFF) to spawn one additional individual Member Presence device
     required: false
     preferenceType: boolean
     definition:

@@ -1,0 +1,53 @@
+{
+  "detailView": [
+    {
+      "label": "Last Entry",
+      "displayType": "state",
+      "state": {
+        "label": "{{lastEntry.value}}",
+        "alternatives": [
+          {"key": "None", "value": "None", "type": "inactive"},
+          {"key": "Group", "value": "Group", "type": "inactive"},
+          {"key": "Member 1", "value": "Member 1", "type": "active"},
+          {"key": "Member 2", "value": "Member 2", "type": "active"},
+          {"key": "Member 3", "value": "Member 3", "type": "active"},
+          {"key": "Member 4", "value": "Member 4", "type": "active"},
+          {"key": "Member 5", "value": "Member 5", "type": "active"},
+          {"key": "Member 6", "value": "Member 6", "type": "active"},
+          {"key": "Member 7", "value": "Member 7", "type": "active"},
+          {"key": "Member 8", "value": "Member 8", "type": "active"},
+          {"key": "Member 9", "value": "Member 9", "type": "active"},
+          {"key": "Member 10", "value": "Member 10", "type": "active"}
+        ]
+      }
+    }
+  ],
+  "automation": {
+    "conditions": [
+      {
+        "label": "Last Entry",
+        "displayType": "list",
+        "list": {
+          "alternatives": [
+            {"key": "None", "value": "None", "type": "inactive"},
+            {"key": "Group", "value": "Group", "type": "inactive"},
+            {"key": "Member 1", "value": "Member 1", "type": "active"},
+            {"key": "Member 2", "value": "Member 2", "type": "active"},
+            {"key": "Member 3", "value": "Member 3", "type": "active"},
+            {"key": "Member 4", "value": "Member 4", "type": "active"},
+            {"key": "Member 5", "value": "Member 5", "type": "active"},
+            {"key": "Member 6", "value": "Member 6", "type": "active"},
+            {"key": "Member 7", "value": "Member 7", "type": "active"},
+            {"key": "Member 8", "value": "Member 8", "type": "active"},
+            {"key": "Member 9", "value": "Member 9", "type": "active"},
+            {"key": "Member 10", "value": "Member 10", "type": "active"}
+          ],
+          "value": "lastEntry.value",
+          "valueType": "string",
+          "multiSelectable": false
+        }
+      }
+    ],
+    "actions": []
+  }
+}

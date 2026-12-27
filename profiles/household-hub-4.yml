@@ -9,6 +9,10 @@ components:
         version: 1
       - id: switch
         version: 1
+      - id: momentary
+        version: 1
+      - id: yellowdrum27443.lastEntry
+        version: 1
       - id: refresh
         version: 1
     categories:
@@ -21,6 +25,8 @@ components:
       - id: yellowdrum27443.memberPlace
         version: 1
       - id: yellowdrum27443.customPlace
+        version: 1
+      - id: yellowdrum27443.entryPending
         version: 1
       - id: yellowdrum27443.presenceSummary
         version: 1
@@ -35,6 +41,8 @@ components:
         version: 1
       - id: yellowdrum27443.customPlace
         version: 1
+      - id: yellowdrum27443.entryPending
+        version: 1
       - id: yellowdrum27443.presenceSummary
         version: 1
       - id: switch
@@ -48,6 +56,8 @@ components:
         version: 1
       - id: yellowdrum27443.customPlace
         version: 1
+      - id: yellowdrum27443.entryPending
+        version: 1
       - id: yellowdrum27443.presenceSummary
         version: 1
       - id: switch
@@ -60,6 +70,8 @@ components:
       - id: yellowdrum27443.memberPlace
         version: 1
       - id: yellowdrum27443.customPlace
+        version: 1
+      - id: yellowdrum27443.entryPending
         version: 1
       - id: yellowdrum27443.presenceSummary
         version: 1

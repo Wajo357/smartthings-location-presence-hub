@@ -6,7 +6,10 @@ local socket = cosock.socket
 local CAP_PLACE = capabilities["yellowdrum27443.memberPlace"]
 local CAP_CUSTOM_PLACE = capabilities["yellowdrum27443.customPlace"]
 local CAP_SUMMARY = capabilities["yellowdrum27443.presenceSummary"]
+local CAP_ENTRY_PENDING = capabilities["yellowdrum27443.entryPending"]
+local CAP_LAST_ENTRY = capabilities["yellowdrum27443.lastEntry"]
 local MEMBER_SLOTS = { "member1", "member2", "member3", "member4", "member5", "member6", "member7", "member8", "member9", "member10" }
+local ENTRY_PENDING_SECONDS = 5 * 60
 
 local function format_elapsed(since_ts)
   local diff = math.max(0, os.time() - (tonumber(since_ts) or os.time()))
@@ -62,6 +65,55 @@ local function cancel_slot_timer(device, slot_id)
   device:set_field("timer_" .. slot_id, nil)
 end
 
+local function emit_entry_pending(device, slot_id, enabled)
+  device:set_field("entry_pending_" .. slot_id, enabled == true, { persist = true })
+  emit_to_comp(device, slot_id, CAP_ENTRY_PENDING.entryPending(enabled and "On" or "Off"))
+end
+
+local function set_entry_pending(device, slot_id, enabled)
+  local token_field = "entry_token_" .. slot_id
+  local expires_field = "entry_expires_" .. slot_id
+  if not enabled then
+    device:set_field(token_field, nil)
+    device:set_field(expires_field, nil)
+    emit_entry_pending(device, slot_id, false)
+    return
+  end
+
+  local token = tostring(os.time()) .. "-" .. tostring(math.random(1000000))
+  device:set_field(token_field, token)
+  device:set_field(expires_field, os.time() + ENTRY_PENDING_SECONDS, { persist = true })
+  emit_entry_pending(device, slot_id, true)
+  cosock.spawn(function()
+    socket.sleep(ENTRY_PENDING_SECONDS)
+    if device:get_field(token_field) ~= token then return end
+    device:set_field(token_field, nil)
+    device:set_field(expires_field, nil)
+    emit_entry_pending(device, slot_id, false)
+  end)
+end
+
+local function restore_entry_pending(device, slot_id)
+  local expires = tonumber(device:get_field("entry_expires_" .. slot_id)) or 0
+  local remaining = expires - os.time()
+  if remaining <= 0 then
+    set_entry_pending(device, slot_id, false)
+    return
+  end
+
+  local token = tostring(os.time()) .. "-" .. tostring(math.random(1000000))
+  local token_field = "entry_token_" .. slot_id
+  device:set_field(token_field, token)
+  emit_entry_pending(device, slot_id, true)
+  cosock.spawn(function()
+    socket.sleep(remaining)
+    if device:get_field(token_field) ~= token then return end
+    device:set_field(token_field, nil)
+    device:set_field("entry_expires_" .. slot_id, nil)
+    emit_entry_pending(device, slot_id, false)
+  end)
+end
+
 local function commit_slot_place(device, slot_id, place_name, log_transition)
   local place = (place_name and place_name ~= "") and place_name or "Away"
   local prev_place = device:get_field("place_" .. slot_id)
@@ -86,6 +138,11 @@ local function commit_slot_place(device, slot_id, place_name, log_transition)
   emit_to_comp(device, slot_id, capabilities.presenceSensor.presence(is_home and "present" or "not present"))
   emit_to_comp(device, slot_id, capabilities.switch.switch(is_home and "on" or "off"))
   emit_to_comp(device, slot_id, CAP_SUMMARY.summary({ value = summary_text }, { state_change = true }))
+  if log_transition and prev_place ~= nil and prev_place:lower() ~= "home" and is_home then
+    set_entry_pending(device, slot_id, true)
+  elseif not is_home then
+    set_entry_pending(device, slot_id, false)
+  end
   update_occupancy_only(device)
 end
 
@@ -128,7 +185,29 @@ end
 
 local function extract_arg(cmd, default_val)
   if not cmd or not cmd.args then return default_val end
-  return cmd.args.customPlace or cmd.args.place or cmd.args.value or cmd.args[1] or default_val
+  return cmd.args.customPlace or cmd.args.place or cmd.args.entryPending or cmd.args.value or cmd.args[1] or default_val
+end
+
+local function check_entry(device)
+  local pending = {}
+  local tracked_n = get_tracked_count(device)
+  for idx, slot_id in ipairs(MEMBER_SLOTS) do
+    if idx <= tracked_n and device:get_field("entry_pending_" .. slot_id) == true then
+      pending[#pending + 1] = string.format("Member %d", idx)
+    end
+  end
+
+  local result = "None"
+  if #pending == 1 then
+    result = pending[1]
+  elseif #pending > 1 then
+    result = "Group"
+  end
+  device:emit_event(CAP_LAST_ENTRY.lastEntry({ value = result }, { state_change = true }))
+
+  for idx, slot_id in ipairs(MEMBER_SLOTS) do
+    if idx <= tracked_n then set_entry_pending(device, slot_id, false) end
+  end
 end
 
 local function discovery_handler(driver)
@@ -150,7 +229,9 @@ local function device_init(_, device)
   for _, slot_id in ipairs(MEMBER_SLOTS) do
     local saved = device:get_field("place_" .. slot_id) or "Away"
     commit_slot_place(device, slot_id, saved, false)
+    restore_entry_pending(device, slot_id)
   end
+  device:emit_event(CAP_LAST_ENTRY.lastEntry("None"))
 end
 
 local vp_driver = Driver("virtual-presence", {
@@ -198,6 +279,18 @@ local vp_driver = Driver("virtual-presence", {
       end,
       [capabilities.switch.commands.off.NAME] = function(_, device, cmd)
         if cmd.component ~= "main" then handle_slot_change(device, cmd.component, "Away") end
+      end
+    },
+    [CAP_ENTRY_PENDING.ID] = {
+      [CAP_ENTRY_PENDING.commands.setEntryPending.NAME] = function(_, device, cmd)
+        if cmd.component == "main" then return end
+        local value = extract_arg(cmd, "Off")
+        set_entry_pending(device, cmd.component, tostring(value):lower() == "on")
+      end
+    },
+    [capabilities.momentary.ID] = {
+      [capabilities.momentary.commands.push.NAME] = function(_, device, cmd)
+        if cmd.component == "main" then check_entry(device) end
       end
     },
     [capabilities.refresh.ID] = {

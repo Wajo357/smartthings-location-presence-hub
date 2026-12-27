@@ -1,0 +1,36 @@
+{
+  "name": "Entry Pending",
+  "attributes": {
+    "entryPending": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "enum": ["Off", "On"]
+          }
+        },
+        "additionalProperties": false,
+        "required": ["value"]
+      },
+      "setter": "setEntryPending",
+      "enumCommands": []
+    }
+  },
+  "commands": {
+    "setEntryPending": {
+      "name": "setEntryPending",
+      "arguments": [
+        {
+          "name": "entryPending",
+          "optional": false,
+          "schema": {
+            "type": "string",
+            "enum": ["Off", "On"]
+          }
+        }
+      ],
+      "sensitive": false
+    }
+  }
+}

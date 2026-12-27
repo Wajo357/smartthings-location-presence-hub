@@ -1,0 +1,57 @@
+{
+  "detailView": [
+    {
+      "label": "Entry Pending",
+      "displayType": "list",
+      "list": {
+        "command": {
+          "name": "setEntryPending",
+          "alternatives": [
+            {"key": "Off", "value": "Off", "type": "inactive"},
+            {"key": "On", "value": "On", "type": "active"}
+          ],
+          "argumentType": "string"
+        },
+        "state": {
+          "value": "entryPending.value",
+          "valueType": "string",
+          "alternatives": [
+            {"key": "Off", "value": "Off", "type": "inactive"},
+            {"key": "On", "value": "On", "type": "active"}
+          ]
+        }
+      }
+    }
+  ],
+  "automation": {
+    "conditions": [
+      {
+        "label": "Entry Pending",
+        "displayType": "list",
+        "list": {
+          "alternatives": [
+            {"key": "Off", "value": "Off", "type": "inactive"},
+            {"key": "On", "value": "On", "type": "active"}
+          ],
+          "value": "entryPending.value",
+          "valueType": "string",
+          "multiSelectable": false
+        }
+      }
+    ],
+    "actions": [
+      {
+        "label": "Set Entry Pending",
+        "displayType": "list",
+        "list": {
+          "alternatives": [
+            {"key": "Off", "value": "Off", "type": "inactive"},
+            {"key": "On", "value": "On", "type": "active"}
+          ],
+          "command": "setEntryPending",
+          "argumentType": "string"
+        }
+      }
+    ]
+  }
+}

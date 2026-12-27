@@ -34,22 +34,7 @@ local function get_tracked_count(device)
   return math.max(1, math.min(10, math.floor(n)))
 end
 
-local function refresh_slot_summary(device, slot_id, idx, tracked_n)
-  if idx > tracked_n then
-    emit_to_comp(device, slot_id, CAP_SUMMARY.summary("Unused slot"))
-    return
-  end
-  local place = device:get_field("place_" .. slot_id) or "Away"
-  local since_ts = device:get_field("since_" .. slot_id) or os.time()
-  local pending = device:get_field("pending_" .. slot_id)
-  local text = string.format("%s • %s", place, format_elapsed(since_ts))
-  if pending and pending ~= "" then
-    text = string.format("%s (to %s...)", text, pending)
-  end
-  emit_to_comp(device, slot_id, CAP_SUMMARY.summary(text))
-end
-
-local function refresh_all_hub(device)
+local function update_occupancy_only(device)
   local tracked_n = get_tracked_count(device)
   local home_count = 0
   for idx, slot_id in ipairs(MEMBER_SLOTS) do
@@ -57,12 +42,18 @@ local function refresh_all_hub(device)
     if idx <= tracked_n and place:lower() == "home" then
       home_count = home_count + 1
     end
-    refresh_slot_summary(device, slot_id, idx, tracked_n)
   end
   local anyone_home = (home_count > 0)
   device:emit_event(capabilities.presenceSensor.presence(anyone_home and "present" or "not present"))
   device:emit_event(capabilities.switch.switch(anyone_home and "on" or "off"))
-  device:emit_event(CAP_SUMMARY.summary(string.format("%d of %d Home (%s)", home_count, tracked_n, anyone_home and "Occupied" or "Empty")))
+  device:emit_event(CAP_SUMMARY.summary({ value = string.format("%d of %d Home", home_count, tracked_n) }, { state_change = true }))
+end
+
+local function emit_current_duration(device, slot_id)
+  local place = device:get_field("place_" .. slot_id) or "Away"
+  local since_ts = device:get_field("since_" .. slot_id) or os.time()
+  local text = string.format("%s • %s", place, format_elapsed(since_ts))
+  emit_to_comp(device, slot_id, CAP_SUMMARY.summary({ value = text }, { state_change = true }))
 end
 
 local function cancel_slot_timer(device, slot_id)
@@ -71,24 +62,33 @@ local function cancel_slot_timer(device, slot_id)
     device.thread:cancel_timer(timer)
     device:set_field("timer_" .. slot_id, nil)
   end
-  device:set_field("pending_" .. slot_id, nil)
 end
 
-local function commit_slot_place(device, slot_id, place_name, reset_ts)
+local function commit_slot_place(device, slot_id, place_name, log_transition)
   local place = (place_name and place_name ~= "") and place_name or "Away"
-  local prev = device:get_field("place_" .. slot_id)
-  if reset_ts or not device:get_field("since_" .. slot_id) or prev ~= place then
-    device:set_field("since_" .. slot_id, os.time(), { persist = true })
+  local prev_place = device:get_field("place_" .. slot_id)
+  local prev_since = device:get_field("since_" .. slot_id)
+  local now = os.time()
+
+  local summary_text = place
+  if log_transition and prev_place and prev_place ~= place and prev_since then
+    summary_text = string.format("%s (was %s • %s)", place, prev_place, format_elapsed(prev_since))
+  elseif prev_since then
+    summary_text = string.format("%s • %s", place, format_elapsed(prev_since))
+  end
+
+  if log_transition or not prev_since or prev_place ~= place then
+    device:set_field("since_" .. slot_id, now, { persist = true })
   end
   device:set_field("place_" .. slot_id, place, { persist = true })
-  device:set_field("pending_" .. slot_id, nil)
 
   local is_home = (place:lower() == "home")
   emit_to_comp(device, slot_id, CAP_PLACE.place(place))
   emit_to_comp(device, slot_id, CAP_CUSTOM_PLACE.customPlace(place))
   emit_to_comp(device, slot_id, capabilities.presenceSensor.presence(is_home and "present" or "not present"))
   emit_to_comp(device, slot_id, capabilities.switch.switch(is_home and "on" or "off"))
-  refresh_all_hub(device)
+  emit_to_comp(device, slot_id, CAP_SUMMARY.summary({ value = summary_text }, { state_change = true }))
+  update_occupancy_only(device)
 end
 
 local function handle_slot_change(device, slot_id, target_place)
@@ -96,7 +96,7 @@ local function handle_slot_change(device, slot_id, target_place)
   local current = device:get_field("place_" .. slot_id) or "Away"
   if place == current then
     cancel_slot_timer(device, slot_id)
-    refresh_all_hub(device)
+    update_occupancy_only(device)
     return
   end
 
@@ -109,8 +109,7 @@ local function handle_slot_change(device, slot_id, target_place)
 
   cancel_slot_timer(device, slot_id)
   if delay_min > 0 then
-    device:set_field("pending_" .. slot_id, place)
-    refresh_all_hub(device)
+    emit_to_comp(device, slot_id, CAP_SUMMARY.summary({ value = string.format("%s (switching to %s in %dm)", current, place, delay_min) }, { state_change = true }))
     local timer = device.thread:call_with_delay(delay_min * 60, function()
       device:set_field("timer_" .. slot_id, nil)
       commit_slot_place(device, slot_id, place, true)
@@ -119,6 +118,11 @@ local function handle_slot_change(device, slot_id, target_place)
   else
     commit_slot_place(device, slot_id, place, true)
   end
+end
+
+local function extract_arg(cmd, default_val)
+  if not cmd or not cmd.args then return default_val end
+  return cmd.args.customPlace or cmd.args.place or cmd.args.value or cmd.args[1] or default_val
 end
 
 local function discovery_handler(driver)
@@ -135,6 +139,8 @@ local function discovery_handler(driver)
 end
 
 local function device_init(_, device)
+  local n = get_tracked_count(device)
+  device:try_update_metadata({ profile = "household-hub-" .. n })
   for _, slot_id in ipairs(MEMBER_SLOTS) do
     local saved = device:get_field("place_" .. slot_id) or "Away"
     commit_slot_place(device, slot_id, saved, false)
@@ -144,16 +150,12 @@ end
 local vp_driver = Driver("virtual-presence", {
   discovery = discovery_handler,
   lifecycle_handlers = {
-    init = function(driver, device)
-      local n = get_tracked_count(device)
-      device:try_update_metadata({ profile = "household-hub-" .. n })
-      device_init(driver, device)
-    end,
+    init = device_init,
     added = device_init,
     infoChanged = function(driver, device, _, args)
       local n = get_tracked_count(device)
       device:try_update_metadata({ profile = "household-hub-" .. n })
-      refresh_all_hub(device)
+      update_occupancy_only(device)
       local old_p = args and args.old_st_store and args.old_st_store.preferences and args.old_st_store.preferences.addHubTrigger
       local new_p = device.preferences and device.preferences.addHubTrigger
       if old_p ~= nil and new_p ~= nil and old_p ~= new_p then
@@ -173,14 +175,14 @@ local vp_driver = Driver("virtual-presence", {
     [CAP_PLACE.ID] = {
       [CAP_PLACE.commands.setPlace.NAME] = function(_, device, cmd)
         if cmd.component ~= "main" then
-          handle_slot_change(device, cmd.component, (cmd.args and (cmd.args.place or cmd.args[1])) or "Home")
+          handle_slot_change(device, cmd.component, extract_arg(cmd, "Home"))
         end
       end
     },
     [CAP_CUSTOM_PLACE.ID] = {
       [CAP_CUSTOM_PLACE.commands.setCustomPlace.NAME] = function(_, device, cmd)
         if cmd.component ~= "main" then
-          handle_slot_change(device, cmd.component, (cmd.args and (cmd.args.customPlace or cmd.args[1])) or "Away")
+          handle_slot_change(device, cmd.component, extract_arg(cmd, "Away"))
         end
       end
     },
@@ -193,13 +195,17 @@ local vp_driver = Driver("virtual-presence", {
       end
     },
     [capabilities.refresh.ID] = {
-      [capabilities.refresh.commands.refresh.NAME] = function(_, device) refresh_all_hub(device) end
+      [capabilities.refresh.commands.refresh.NAME] = function(_, device)
+        local tracked_n = get_tracked_count(device)
+        for idx, slot_id in ipairs(MEMBER_SLOTS) do
+          if idx <= tracked_n then
+            emit_current_duration(device, slot_id)
+          end
+        end
+        update_occupancy_only(device)
+      end
     }
   }
 })
-
-vp_driver:call_on_schedule(60, function()
-  for _, dev in ipairs(vp_driver:get_devices()) do refresh_all_hub(dev) end
-end, "presence-duration-tick")
 
 vp_driver:run()

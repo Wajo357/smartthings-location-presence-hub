@@ -9,7 +9,7 @@ components:
         version: 1
       - id: switch
         version: 1
-      - id: momentary
+      - id: yellowdrum27443.entryCheck
         version: 1
       - id: yellowdrum27443.lastEntry
         version: 1

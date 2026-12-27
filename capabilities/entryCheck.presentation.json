@@ -1,0 +1,43 @@
+{
+  "dashboard": {
+    "states": [
+      {"label": "Ready"}
+    ],
+    "actions": [
+      {
+        "displayType": "pushButton",
+        "pushButton": {
+          "command": "check"
+        }
+      }
+    ],
+    "panelItems": []
+  },
+  "detailView": [
+    {
+      "label": "Check Entry",
+      "displayType": "pushButton",
+      "pushButton": {
+        "command": "check"
+      }
+    }
+  ],
+  "automation": {
+    "conditions": [],
+    "actions": [
+      {
+        "label": "Check Entry",
+        "displayType": "list",
+        "list": {
+          "alternatives": [
+            {
+              "key": "check",
+              "value": "Check Entry",
+              "type": "active"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

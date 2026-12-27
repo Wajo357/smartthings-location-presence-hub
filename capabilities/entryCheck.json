@@ -1,0 +1,11 @@
+{
+  "name": "Entry Check",
+  "attributes": {},
+  "commands": {
+    "check": {
+      "name": "check",
+      "arguments": [],
+      "sensitive": false
+    }
+  }
+}

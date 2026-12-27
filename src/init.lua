@@ -8,6 +8,7 @@ local CAP_CUSTOM_PLACE = capabilities["yellowdrum27443.customPlace"]
 local CAP_SUMMARY = capabilities["yellowdrum27443.presenceSummary"]
 local CAP_ENTRY_PENDING = capabilities["yellowdrum27443.entryPending"]
 local CAP_LAST_ENTRY = capabilities["yellowdrum27443.lastEntry"]
+local CAP_ENTRY_CHECK = capabilities["yellowdrum27443.entryCheck"]
 local MEMBER_SLOTS = { "member1", "member2", "member3", "member4", "member5", "member6", "member7", "member8", "member9", "member10" }
 local ENTRY_PENDING_SECONDS = 5 * 60
 
@@ -288,8 +289,8 @@ local vp_driver = Driver("virtual-presence", {
         set_entry_pending(device, cmd.component, tostring(value):lower() == "on")
       end
     },
-    [capabilities.momentary.ID] = {
-      [capabilities.momentary.commands.push.NAME] = function(_, device, cmd)
+    [CAP_ENTRY_CHECK.ID] = {
+      [CAP_ENTRY_CHECK.commands.check.NAME] = function(_, device, cmd)
         if cmd.component == "main" then check_entry(device) end
       end
     },

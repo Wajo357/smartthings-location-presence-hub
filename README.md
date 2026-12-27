@@ -13,7 +13,7 @@ A lightweight, **100% local SmartThings Edge driver** that consolidates up to **
 - **Works With Phones & Galaxy SmartTags:** Link any member slot to a person's SmartThings Mobile Presence or a **Samsung Galaxy SmartTag / SmartTag2** (via Arrived/Left location or SmartTag button press routines).
 - **Built-In Arrival & Departure Debounce Delays:** Set **Arrival Delay (0–10 min)** to block drive-by triggers and **Departure Delay (0–15 min)** to prevent false "Everyone Left" triggers from brief GPS drift or Wi-Fi sleep.
 - **Live Time-at-Place Readout:** Shows how long each member has been at their current location (e.g., `Home • 3h 20m` or `Work • 45m`) right on the device screen.
-- **Entry Announcements:** Marks each newly arrived member as **Entry Pending** for five minutes. A main-component **Check Entry** momentary control reports **Last Entry** as the arriving member, `Group` when multiple members are pending, or `None` when no eligible member is pending.
+- **Entry Announcements:** Marks each newly arrived member as **Entry Pending** for five minutes. The main-component **Check Entry** control reports **Last Entry** as the arriving member slot, `Group` when multiple members are pending, or `None` when no eligible member is pending.
 - **100% Local on Your SmartThings Hub:** Requires zero Raspberry Pi, external servers, or cloud bridges.
 
 ---
@@ -43,11 +43,18 @@ Create two simple Routines for each tracked slot (`Member 1`–`Member 10`):
 
 ### Optional: Entry Announcements
 Use one door Routine and one speaker Routine per member slot:
-1. **Door opens:** run **Location Presence Hub** → main component → **Check Entry** (`Momentary → Push`).
+1. **Door opens:** run **Location Presence Hub** → main component → **Check Entry**.
 2. **Speaker Routine:** when **Last Entry** equals that slot (for example, `Member 1`), play the corresponding person's message.
 3. Ignore `Group` and `None` so simultaneous arrivals do not overlap or garble announcements.
 
-`Entry Pending` turns On only when a tracked member transitions from a non-Home place to Home. It expires after five minutes, clears when the member leaves, and can be toggled manually for testing. `Check Entry` clears all pending members after evaluating them.
+`Entry Pending` turns On only when a tracked member transitions from a non-Home place to Home. It expires after five minutes, clears when the member leaves, and can be toggled manually for testing. `Check Entry` clears all pending members after evaluating them. Member names can be customized in SmartThings; `Last Entry` uses stable slot values (`Member 1` through `Member 10`) so existing Routines are unaffected by renaming.
+
+### Entry Capabilities
+- `yellowdrum27443.entryPending`: per-member `On`/`Off` state and manual override command.
+- `yellowdrum27443.entryCheck`: main-component one-shot **Check Entry** command.
+- `yellowdrum27443.lastEntry`: main-component result containing `None`, `Group`, or `Member 1` through `Member 10`.
+
+Capability definitions and presentations are included under [`capabilities/`](capabilities/).
 
 ---
 

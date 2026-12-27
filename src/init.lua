@@ -2,6 +2,7 @@ local capabilities = require "st.capabilities"
 local Driver = require "st.driver"
 
 local CAP_PLACE = capabilities["yellowdrum27443.memberPlace"]
+local CAP_CUSTOM_PLACE = capabilities["yellowdrum27443.customPlace"]
 local CAP_SUMMARY = capabilities["yellowdrum27443.presenceSummary"]
 local MEMBER_SLOTS = { "member1", "member2", "member3", "member4", "member5", "member6", "member7", "member8", "member9", "member10" }
 
@@ -84,6 +85,7 @@ local function commit_slot_place(device, slot_id, place_name, reset_ts)
 
   local is_home = (place:lower() == "home")
   emit_to_comp(device, slot_id, CAP_PLACE.place(place))
+  emit_to_comp(device, slot_id, CAP_CUSTOM_PLACE.customPlace(place))
   emit_to_comp(device, slot_id, capabilities.presenceSensor.presence(is_home and "present" or "not present"))
   emit_to_comp(device, slot_id, capabilities.switch.switch(is_home and "on" or "off"))
   refresh_all_hub(device)
@@ -173,8 +175,10 @@ local vp_driver = Driver("virtual-presence", {
         if cmd.component ~= "main" then
           handle_slot_change(device, cmd.component, (cmd.args and (cmd.args.place or cmd.args[1])) or "Home")
         end
-      end,
-      ["setCustomPlace"] = function(_, device, cmd)
+      end
+    },
+    [CAP_CUSTOM_PLACE.ID] = {
+      [CAP_CUSTOM_PLACE.commands.setCustomPlace.NAME] = function(_, device, cmd)
         if cmd.component ~= "main" then
           handle_slot_change(device, cmd.component, (cmd.args and (cmd.args.customPlace or cmd.args[1])) or "Away")
         end

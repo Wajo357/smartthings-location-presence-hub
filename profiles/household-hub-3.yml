@@ -20,6 +20,8 @@ components:
         version: 1
       - id: yellowdrum27443.memberPlace
         version: 1
+      - id: yellowdrum27443.customPlace
+        version: 1
       - id: yellowdrum27443.presenceSummary
         version: 1
       - id: switch
@@ -31,6 +33,8 @@ components:
         version: 1
       - id: yellowdrum27443.memberPlace
         version: 1
+      - id: yellowdrum27443.customPlace
+        version: 1
       - id: yellowdrum27443.presenceSummary
         version: 1
       - id: switch
@@ -41,6 +45,8 @@ components:
       - id: presenceSensor
         version: 1
       - id: yellowdrum27443.memberPlace
+        version: 1
+      - id: yellowdrum27443.customPlace
         version: 1
       - id: yellowdrum27443.presenceSummary
         version: 1

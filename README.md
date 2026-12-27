@@ -55,3 +55,9 @@ Create two simple Routines for each tracked slot (`Member 1`–`Member 10`):
 
 ## Source Code
 - **GitHub Repository:** [https://github.com/Wajo357/smartthings-location-presence-hub](https://github.com/Wajo357/smartthings-location-presence-hub)
+
+---
+
+## License
+
+This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details. Provided "as is", without warranty of any kind.

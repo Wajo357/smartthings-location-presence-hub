@@ -1,4 +1,4 @@
-# Virtual Presence Tracker for SmartThings (All-in-One Edge Driver)
+# Household Presence Hub for SmartThings (Edge Driver)
 
 A lightweight, **100% local SmartThings Edge driver** that consolidates up to **10 household members, guests, or Galaxy SmartTags** plus a master **Household Occupancy** (`X of Y Home`) sensor inside **one single SmartThings device**—saving device slots toward SmartThings' 300-device location cap while giving you full timestamped presence history, custom locations, and debounce delays.
 
@@ -21,7 +21,7 @@ A lightweight, **100% local SmartThings Edge driver** that consolidates up to **
 
 ### Step 1: Install the Edge Driver
 1. Open the [**Wajo357 SmartThings Edge Drivers** invitation link](https://https://smartthings.com/invite/o3jVLzv53R2V) and enroll your SmartThings Hub.
-2. Select **Available Drivers** and install **Virtual Presence Tracker** onto your hub.
+2. Select **Available Drivers** and install **Household Presence Hub** onto your hub.
 
 ### Step 2: Create & Configure Your Household Presence Hub
 1. Open the **SmartThings** mobile app → tap **`+` (top-right) → Add device → Scan for nearby devices**.
@@ -54,4 +54,4 @@ Create two simple Routines for each tracked slot (`Member 1`–`Member 10`):
 ---
 
 ## Source Code
-- **GitHub Repository:** [https://github.com/Wajo357/smartthings-virtual-presence](https://github.com/Wajo357/smartthings-virtual-presence)
+- **GitHub Repository:** [https://github.com/Wajo357/smartthings-household-presence-hub](https://github.com/Wajo357/smartthings-household-presence-hub)

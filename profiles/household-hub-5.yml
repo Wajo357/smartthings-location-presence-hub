@@ -113,3 +113,10 @@ preferences:
     preferenceType: boolean
     definition:
       default: false
+
+metadata:
+  deviceType: PresenceSensor
+  ocfDeviceType: x.com.st.d.sensor.presence
+  deviceTypeId: PresenceSensor
+  mnmn: SmartThingsCommunity
+  vid: f86b39e0-f79f-3394-ac4e-2e05cbd7e0bc

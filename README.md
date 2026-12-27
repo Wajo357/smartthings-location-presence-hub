@@ -1,18 +1,19 @@
-# Virtual Presence Tracker for SmartThings (Edge Driver)
+# Virtual Presence Tracker for SmartThings (All-in-One Edge Driver)
 
-A standalone, 100% local SmartThings Edge driver that creates dedicated **Presence Sensor** devices for household members—complete with multi-location tracking (`Home`, `Work`, `School`, `Gym`, `Errands`, `Away`), configurable arrival/departure debounce delays, live time-at-location readouts, and an optional **Household Occupancy** (`X of Y Home`) master sensor.
+A lightweight, **100% local SmartThings Edge driver** that consolidates up to **10 household members, guests, or Galaxy SmartTags** plus a master **Household Occupancy** (`X of Y Home`) sensor inside **one single SmartThings device**—saving device slots toward SmartThings' 300-device location cap while giving you full timestamped presence history, custom locations, and debounce delays.
 
 > **Disclaimer:** This is an unofficial, independent community project and is not affiliated with, endorsed by, or supported by Samsung SmartThings.
 
 ---
 
-## Why Use Virtual Presence Tracker?
-- **Dedicated Presence Sensor Icon (No Power-Switch Clutter):** Shows a proper presence badge instead of a light-switch icon while still supporting standard `switch` (`On`/`Off`) actions under the hood for 1-for-1 replacement of existing virtual switches.
-- **Timestamped Location History:** Every arrival, departure, and place change (`Home`, `Work`, `School`, `Gym`, `Errands`, `Away`) is logged in the device's **History** tab so you can easily verify and debug when SmartThings detects family members arriving or leaving.
-- **Built-In Arrival & Departure Debounce Delays:** Set **Arrival Delay (0–10 min)** and **Departure Delay (0–15 min)** per person in device settings to eliminate false triggers from brief GPS drift or Wi-Fi sleep.
-- **Live Duration Readout:** Displays how long each person has been at their current place (e.g., `Home • 3h 20m`) directly on the device screen.
-- **Optional Household Occupancy Sensor:** Toggle on a master **Household Occupancy** device (`Present` when at least 1 member is `Home`, `Not present` when `0` are `Home`) that displays `"X of Y Home (Occupied / Empty)"`.
-- **100% Local on Your SmartThings Hub:** Requires zero external servers, Raspberry Pis, or cloud bridges.
+## Key Features
+- **All-in-One Multi-Member Hub (Saves Device Slots):** Tracks **1 to 10 members** (`Member 1`–`Member 10`) alongside a master **Household Occupancy** (`X of Y Home (Occupied / Empty)`) sensor inside **1 device**—dynamically hiding unused member slots based on your **Tracked Members (1–10)** setting. *(Need 11+ slots? Flip **Add Another Presence Hub** in Settings to spawn an overflow hub.)*
+- **Dedicated Presence Sensor Icon + Virtual Switch Compatibility:** Displays a proper `PresenceSensor` badge (`Present` / `Not present`) without power-switch clutter, while supporting standard `switch` (`On` / `Off`) actions on every member slot so you can drop it straight into existing virtual-switch routines as a 1-for-1 replacement.
+- **6 Quick Presets + Unlimited Custom Free-Text Locations:** Pick from **Home (Present)**, **Work**, **School**, **Gym**, **Errands**, and **Away**—or pass **any custom place name** (e.g., `"Office"`, `"Daycare"`, `"Airport"`) from SmartThings Routines via **Set Custom Place Name**. Any location other than `"Home"` marks the member `Not present` (`Off`) and logs the exact place name in **History**.
+- **Works With Phones & Galaxy SmartTags:** Link any member slot to a person's SmartThings Mobile Presence or a **Samsung Galaxy SmartTag / SmartTag2** (via Arrived/Left location or SmartTag button press routines).
+- **Built-In Arrival & Departure Debounce Delays:** Set **Arrival Delay (0–10 min)** to block drive-by triggers and **Departure Delay (0–15 min)** to prevent false "Everyone Left" triggers from brief GPS drift or Wi-Fi sleep.
+- **Live Time-at-Place Readout:** Shows how long each member has been at their current location (e.g., `Home • 3h 20m` or `Work • 45m`) right on the device screen.
+- **100% Local on Your SmartThings Hub:** Requires zero Raspberry Pi, external servers, or cloud bridges.
 
 ---
 
@@ -22,29 +23,33 @@ A standalone, 100% local SmartThings Edge driver that creates dedicated **Presen
 1. Open the [**Wajo357 SmartThings Edge Drivers** invitation link](https://https://smartthings.com/invite/o3jVLzv53R2V) and enroll your SmartThings Hub.
 2. Select **Available Drivers** and install **Virtual Presence Tracker** onto your hub.
 
-### Step 2: Create Your Member Presence Devices
+### Step 2: Create & Configure Your Household Presence Hub
 1. Open the **SmartThings** mobile app → tap **`+` (top-right) → Add device → Scan for nearby devices**.
-2. A starter device named **Member Presence 1** will appear (rename it to e.g. *Alex Presence*). Future scans will never create unwanted duplicates.
-3. **Add Additional Family Members:** Open **Member Presence 1 → Settings (⋮)** and flip **Create Another Member Device** (each flip creates one additional member device).
-4. **Optional Master Occupancy Sensor:** In **Member Presence 1 → Settings (⋮)**, toggle ON **Enable Household Occupancy Device** to create **Household Occupancy** (`X of Y Home`).
+2. A single device named **Household Presence Hub** will appear (check **No room assigned** or **Devices → ⋮ → Manage devices** if it doesn't pop up immediately). Future scans will never create duplicate devices.
+3. Open **Household Presence Hub → Settings (⋮)** and set **Tracked Members (1–10)** to the exact number of people/SmartTags you want to display (the screen automatically adjusts to show only those slots).
 
-### Step 3: Link With SmartThings Routines
-Create two simple Routines per household member:
+### Step 3: Link Phones or Galaxy SmartTags via SmartThings Routines
+Create two simple Routines for each tracked slot (`Member 1`–`Member 10`):
 - **Arrive Home:**
-  - **If:** *Member location* → **[Person]** is at **Home**
-  - **Then:** **[Person's Presence Device]** → *Set Current Place:* **Home (Present)** *(or **Turn on**)*
+  - **If:** *Member location* → **[Person]** is at **Home** *(or **Galaxy SmartTag** arrives at **Home**)*
+  - **Then:** **Household Presence Hub** → **[Member X]** → *Set Preset Place:* **Home (Present)** *(or **Turn on**)*
 - **Leave Home:**
-  - **If:** *Member location* → **[Person]** is away from **Home**
-  - **Then:** **[Person's Presence Device]** → *Set Current Place:* **Away** *(or **Turn off**)*
-- *(Optional — Linked Places like Work or School):* Add a routine *"If Member location = [Person] is at [Linked Place] → Set Current Place: **Work**"* (or **School**, **Gym**, **Errands**).
+  - **If:** *Member location* → **[Person]** is away from **Home** *(or **Galaxy SmartTag** leaves **Home**)*
+  - **Then:** **Household Presence Hub** → **[Member X]** → *Set Preset Place:* **Away** *(or **Turn off**)*
+- *(Optional — Linked Places & Custom Locations):*
+  - **If:** *Member location* → **[Person]** is at **[Linked Place]**
+  - **Then:** **Household Presence Hub** → **[Member X]** → *Set Custom Place Name:* type any place name (e.g., `"Office"` or `"Soccer Field"`).
 
 ---
 
 ## Device Settings Reference
-- **Arrival Delay (Minutes) (`0–10`, default `0`):** Waits *X* minutes before marking `Present` when switching to `Home` (prevents drive-by geofence triggers).
-- **Departure Delay (Minutes) (`0–15`, default `0`):** Waits *X* minutes before marking `Not present` when leaving `Home` (cancels automatically if the person returns within the window).
-- **Enable Household Occupancy Device (`true`/`false`, default `false`):** Creates the master **Household Occupancy** (`X of Y Home`) sensor.
-- **Create Another Member Device (`true`/`false`):** Flip this toggle in Settings to spawn one new `Member Presence` device.
+
+| Setting | Range / Default | Description |
+| :--- | :--- | :--- |
+| **Tracked Members (1–10)** | `1–10` (default `2`) | Dynamically shows/hides Member slots on the card and sets the `Y` denominator in `X of Y Home`. |
+| **Arrival Delay (Minutes)** | `0–10` (default `0`) | Waits *X* minutes before marking a member `Present` when arriving `Home`. |
+| **Departure Delay (Minutes)** | `0–15` (default `0`) | Waits *X* minutes before marking a member `Not present` when leaving `Home`. |
+| **Add Another Presence Hub** | `true`/`false` | Flip this toggle in Settings to spawn an additional 10-member Presence Hub if you need 11+ slots. |
 
 ---
 

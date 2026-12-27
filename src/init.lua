@@ -125,7 +125,7 @@ local function discovery_handler(driver)
       type = "LAN",
       device_network_id = "vpresence-household-hub-1",
       label = "Household Presence Hub",
-      profile = "household-hub",
+      profile = "household-hub-2",
       manufacturer = "Community",
       model = "All-in-One Presence Hub"
     })
@@ -142,9 +142,17 @@ end
 local vp_driver = Driver("virtual-presence", {
   discovery = discovery_handler,
   lifecycle_handlers = {
-    init = device_init,
+    init = function(driver, device)
+      local n = get_tracked_count(device)
+      device:try_update_metadata({ profile = "household-hub-" .. n })
+      device_init(driver, device)
+    end,
     added = device_init,
-    infoChanged = function(_, device) refresh_all_hub(device) end
+    infoChanged = function(_, device)
+      local n = get_tracked_count(device)
+      device:try_update_metadata({ profile = "household-hub-" .. n })
+      refresh_all_hub(device)
+    end
   },
   capability_handlers = {
     [CAP_PLACE.ID] = {

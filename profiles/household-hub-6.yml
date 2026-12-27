@@ -1,4 +1,4 @@
-name: household-hub
+name: household-hub-6
 components:
   - id: main
     label: Household Occupancy
@@ -82,7 +82,7 @@ components:
 preferences:
   - name: trackedMemberCount
     title: Tracked Members (1-6)
-    description: Number of active Member slots to include in the 'X of Y Home' occupancy count
+    description: Number of Member slots to display and track
     required: false
     preferenceType: integer
     definition:
@@ -91,7 +91,7 @@ preferences:
       default: 2
   - name: arrivalDelayMin
     title: Arrival Delay (Minutes)
-    description: Wait 0-10 minutes before marking Present (prevents drive-by triggers)
+    description: Wait 0-10 minutes before marking Present
     required: false
     preferenceType: integer
     definition:
@@ -100,7 +100,7 @@ preferences:
       default: 0
   - name: departureDelayMin
     title: Departure Delay (Minutes)
-    description: Wait 0-15 minutes before marking Not Present (prevents GPS/Wi-Fi flapping)
+    description: Wait 0-15 minutes before marking Not Present
     required: false
     preferenceType: integer
     definition:

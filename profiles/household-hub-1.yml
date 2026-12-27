@@ -1,7 +1,7 @@
 name: household-hub-1
 components:
   - id: main
-    label: Household Occupancy
+    label: Location Occupancy
     capabilities:
       - id: presenceSensor
         version: 1
@@ -53,8 +53,8 @@ preferences:
       maximum: 15
       default: 0
   - name: addHubTrigger
-    title: Add Another Presence Hub
-    description: Flip this switch to create a second 10-member Presence Hub
+    title: Add Another Location Hub
+    description: Flip this switch to create a second 10-member Location Hub
     required: false
     preferenceType: boolean
     definition:

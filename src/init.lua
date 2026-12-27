@@ -124,7 +124,7 @@ local function discovery_handler(driver)
     driver:try_create_device({
       type = "LAN",
       device_network_id = "vpresence-household-hub-1",
-      label = "Household Presence Hub",
+      label = "Location Presence Hub",
       profile = "household-hub-2",
       manufacturer = "Community",
       model = "All-in-One Presence Hub"
@@ -159,7 +159,7 @@ local vp_driver = Driver("virtual-presence", {
         driver:try_create_device({
           type = "LAN",
           device_network_id = string.format("vpresence-household-hub-%d-%d", os.time(), idx),
-          label = string.format("Household Presence Hub %d", idx),
+          label = string.format("Location Presence Hub %d", idx),
           profile = "household-hub-2",
           manufacturer = "Community",
           model = "All-in-One Presence Hub"

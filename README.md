@@ -1,13 +1,13 @@
-# Household Presence Hub for SmartThings (Edge Driver)
+# Location Presence Hub for SmartThings (Edge Driver)
 
-A lightweight, **100% local SmartThings Edge driver** that consolidates up to **10 household members, guests, or Galaxy SmartTags** plus a master **Household Occupancy** (`X of Y Home`) sensor inside **one single SmartThings device**—saving device slots toward SmartThings' 300-device location cap while giving you full timestamped presence history, custom locations, and debounce delays.
+A lightweight, **100% local SmartThings Edge driver** that consolidates up to **10 members, guests, or Galaxy SmartTags** plus a master **Location Occupancy** (`X of Y Home`) sensor inside **one single SmartThings device**—saving device slots toward SmartThings' 300-device location cap while giving you full timestamped presence history, custom locations, and debounce delays.
 
 > **Disclaimer:** This is an unofficial, independent community project and is not affiliated with, endorsed by, or supported by Samsung SmartThings.
 
 ---
 
 ## Key Features
-- **All-in-One Multi-Member Hub (Saves Device Slots):** Tracks **1 to 10 members** (`Member 1`–`Member 10`) alongside a master **Household Occupancy** (`X of Y Home (Occupied / Empty)`) sensor inside **1 device**—dynamically hiding unused member slots based on your **Tracked Members (1–10)** setting. *(Need 11+ slots? Flip **Add Another Presence Hub** in Settings to spawn an overflow hub.)*
+- **All-in-One Multi-Member Hub (Saves Device Slots):** Tracks **1 to 10 members** (`Member 1`–`Member 10`) alongside a master **Location Occupancy** (`X of Y Home (Occupied / Empty)`) sensor inside **1 device**—dynamically hiding unused member slots based on your **Tracked Members (1–10)** setting. *(Need 11+ slots? Flip **Add Another Location Hub** in Settings to spawn an overflow hub.)*
 - **Dedicated Presence Sensor Icon + Virtual Switch Compatibility:** Displays a proper `PresenceSensor` badge (`Present` / `Not present`) without power-switch clutter, while supporting standard `switch` (`On` / `Off`) actions on every member slot so you can drop it straight into existing virtual-switch routines as a 1-for-1 replacement.
 - **6 Quick Presets + Unlimited Custom Free-Text Locations:** Pick from **Home (Present)**, **Work**, **School**, **Gym**, **Errands**, and **Away**—or pass **any custom place name** (e.g., `"Office"`, `"Daycare"`, `"Airport"`) from SmartThings Routines via **Set Custom Place Name**. Any location other than `"Home"` marks the member `Not present` (`Off`) and logs the exact place name in **History**.
 - **Works With Phones & Galaxy SmartTags:** Link any member slot to a person's SmartThings Mobile Presence or a **Samsung Galaxy SmartTag / SmartTag2** (via Arrived/Left location or SmartTag button press routines).
@@ -21,24 +21,24 @@ A lightweight, **100% local SmartThings Edge driver** that consolidates up to **
 
 ### Step 1: Install the Edge Driver
 1. Open the [**Wajo357 SmartThings Edge Drivers** invitation link](https://https://smartthings.com/invite/o3jVLzv53R2V) and enroll your SmartThings Hub.
-2. Select **Available Drivers** and install **Household Presence Hub** onto your hub.
+2. Select **Available Drivers** and install **Location Presence Hub** onto your hub.
 
-### Step 2: Create & Configure Your Household Presence Hub
+### Step 2: Create & Configure Your Location Presence Hub
 1. Open the **SmartThings** mobile app → tap **`+` (top-right) → Add device → Scan for nearby devices**.
-2. A single device named **Household Presence Hub** will appear (check **No room assigned** or **Devices → ⋮ → Manage devices** if it doesn't pop up immediately). Future scans will never create duplicate devices.
-3. Open **Household Presence Hub → Settings (⋮)** and set **Tracked Members (1–10)** to the exact number of people/SmartTags you want to display (the screen automatically adjusts to show only those slots).
+2. A single device named **Location Presence Hub** will appear (check **No room assigned** or **Devices → ⋮ → Manage devices** if it doesn't pop up immediately). Future scans will never create duplicate devices.
+3. Open **Location Presence Hub → Settings (⋮)** and set **Tracked Members (1–10)** to the exact number of people/SmartTags you want to display (the screen automatically adjusts to show only those slots).
 
 ### Step 3: Link Phones or Galaxy SmartTags via SmartThings Routines
 Create two simple Routines for each tracked slot (`Member 1`–`Member 10`):
-- **Arrive Home:**
-  - **If:** *Member location* → **[Person]** is at **Home** *(or **Galaxy SmartTag** arrives at **Home**)*
-  - **Then:** **Household Presence Hub** → **[Member X]** → *Set Preset Place:* **Home (Present)** *(or **Turn on**)*
-- **Leave Home:**
-  - **If:** *Member location* → **[Person]** is away from **Home** *(or **Galaxy SmartTag** leaves **Home**)*
-  - **Then:** **Household Presence Hub** → **[Member X]** → *Set Preset Place:* **Away** *(or **Turn off**)*
+- **Arrive at Location:**
+  - **If:** *Member location* → **[Person]** is at **[Location]** *(or **Galaxy SmartTag** arrives at **[Location]**)*
+  - **Then:** **Location Presence Hub** → **[Member X]** → *Set Preset Place:* **Home (Present)** *(or **Turn on**)*
+- **Leave Location:**
+  - **If:** *Member location* → **[Person]** is away from **[Location]** *(or **Galaxy SmartTag** leaves **[Location]**)*
+  - **Then:** **Location Presence Hub** → **[Member X]** → *Set Preset Place:* **Away** *(or **Turn off**)*
 - *(Optional — Linked Places & Custom Locations):*
   - **If:** *Member location* → **[Person]** is at **[Linked Place]**
-  - **Then:** **Household Presence Hub** → **[Member X]** → *Set Custom Place Name:* type any place name (e.g., `"Office"` or `"Soccer Field"`).
+  - **Then:** **Location Presence Hub** → **[Member X]** → *Set Custom Place Name:* type any place name (e.g., `"Office"` or `"Soccer Field"`).
 
 ---
 
@@ -47,11 +47,11 @@ Create two simple Routines for each tracked slot (`Member 1`–`Member 10`):
 | Setting | Range / Default | Description |
 | :--- | :--- | :--- |
 | **Tracked Members (1–10)** | `1–10` (default `2`) | Dynamically shows/hides Member slots on the card and sets the `Y` denominator in `X of Y Home`. |
-| **Arrival Delay (Minutes)** | `0–10` (default `0`) | Waits *X* minutes before marking a member `Present` when arriving `Home`. |
-| **Departure Delay (Minutes)** | `0–15` (default `0`) | Waits *X* minutes before marking a member `Not present` when leaving `Home`. |
-| **Add Another Presence Hub** | `true`/`false` | Flip this toggle in Settings to spawn an additional 10-member Presence Hub if you need 11+ slots. |
+| **Arrival Delay (Minutes)** | `0–10` (default `0`) | Waits *X* minutes before marking a member `Present` when arriving at Location. |
+| **Departure Delay (Minutes)** | `0–15` (default `0`) | Waits *X* minutes before marking a member `Not present` when leaving Location. |
+| **Add Another Location Hub** | `true`/`false` | Flip this toggle in Settings to spawn an additional 10-member Location Presence Hub if you need 11+ slots. |
 
 ---
 
 ## Source Code
-- **GitHub Repository:** [https://github.com/Wajo357/smartthings-household-presence-hub](https://github.com/Wajo357/smartthings-household-presence-hub)
+- **GitHub Repository:** [https://github.com/Wajo357/smartthings-location-presence-hub](https://github.com/Wajo357/smartthings-location-presence-hub)

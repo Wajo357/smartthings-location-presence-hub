@@ -1,4 +1,4 @@
-name: "Household Presence Hub"
+name: "Location Presence Hub"
 packageKey: "wajo-virtual-presence"
 permissions:
   lan: {}

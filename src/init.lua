@@ -153,7 +153,7 @@ local vp_driver = Driver("virtual-presence", {
           handle_slot_change(device, cmd.component, (cmd.args and (cmd.args.place or cmd.args[1])) or "Home")
         end
       end,
-      [CAP_PLACE.commands.setCustomPlace.NAME] = function(_, device, cmd)
+      ["setCustomPlace"] = function(_, device, cmd)
         if cmd.component ~= "main" then
           handle_slot_change(device, cmd.component, (cmd.args and (cmd.args.customPlace or cmd.args[1])) or "Away")
         end

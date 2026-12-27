@@ -3,7 +3,7 @@ local Driver = require "st.driver"
 
 local CAP_PLACE = capabilities["yellowdrum27443.memberPlace"]
 local CAP_SUMMARY = capabilities["yellowdrum27443.presenceSummary"]
-local MEMBER_SLOTS = { "member1", "member2", "member3", "member4", "member5", "member6" }
+local MEMBER_SLOTS = { "member1", "member2", "member3", "member4", "member5", "member6", "member7", "member8", "member9", "member10" }
 
 local function format_elapsed(since_ts)
   local diff = math.max(0, os.time() - (tonumber(since_ts) or os.time()))
@@ -30,7 +30,7 @@ end
 
 local function get_tracked_count(device)
   local n = (device.preferences and tonumber(device.preferences.trackedMemberCount)) or 2
-  return math.max(1, math.min(6, math.floor(n)))
+  return math.max(1, math.min(10, math.floor(n)))
 end
 
 local function refresh_slot_summary(device, slot_id, idx, tracked_n)
@@ -148,10 +148,23 @@ local vp_driver = Driver("virtual-presence", {
       device_init(driver, device)
     end,
     added = device_init,
-    infoChanged = function(_, device)
+    infoChanged = function(driver, device, _, args)
       local n = get_tracked_count(device)
       device:try_update_metadata({ profile = "household-hub-" .. n })
       refresh_all_hub(device)
+      local old_p = args and args.old_st_store and args.old_st_store.preferences and args.old_st_store.preferences.addHubTrigger
+      local new_p = device.preferences and device.preferences.addHubTrigger
+      if old_p ~= nil and new_p ~= nil and old_p ~= new_p then
+        local idx = #driver:get_devices() + 1
+        driver:try_create_device({
+          type = "LAN",
+          device_network_id = string.format("vpresence-household-hub-%d-%d", os.time(), idx),
+          label = string.format("Household Presence Hub %d", idx),
+          profile = "household-hub-2",
+          manufacturer = "Community",
+          model = "All-in-One Presence Hub"
+        })
+      end
     end
   },
   capability_handlers = {

@@ -1,0 +1,5 @@
+name: "Virtual Presence Tracker"
+packageKey: "wajo-virtual-presence"
+permissions:
+  lan: {}
+  discovery: {}

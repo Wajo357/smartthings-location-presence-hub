@@ -1,0 +1,15 @@
+name: household-occupancy
+components:
+  - id: main
+    label: Household Occupancy
+    capabilities:
+      - id: presenceSensor
+        version: 1
+      - id: yellowdrum27443.presenceSummary
+        version: 1
+      - id: switch
+        version: 1
+      - id: refresh
+        version: 1
+    categories:
+      - name: PresenceSensor

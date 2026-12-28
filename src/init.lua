@@ -10,7 +10,11 @@ local CAP_ENTRY_PENDING = capabilities["yellowdrum27443.entryPending"]
 local CAP_LAST_ENTRY = capabilities["yellowdrum27443.lastEntry"]
 local CAP_ENTRY_CHECK = capabilities["yellowdrum27443.entryCheck"]
 local MEMBER_SLOTS = { "member1", "member2", "member3", "member4", "member5", "member6", "member7", "member8", "member9", "member10" }
-local ENTRY_PENDING_SECONDS = 5 * 60
+
+local function get_entry_pending_seconds(device)
+  local minutes = (device.preferences and tonumber(device.preferences.entryPendingMinutes)) or 5
+  return math.max(1, math.min(60, math.floor(minutes))) * 60
+end
 
 local function format_elapsed(since_ts)
   local diff = math.max(0, os.time() - (tonumber(since_ts) or os.time()))
@@ -81,12 +85,13 @@ local function set_entry_pending(device, slot_id, enabled)
     return
   end
 
+  local pending_seconds = get_entry_pending_seconds(device)
   local token = tostring(os.time()) .. "-" .. tostring(math.random(1000000))
   device:set_field(token_field, token)
-  device:set_field(expires_field, os.time() + ENTRY_PENDING_SECONDS, { persist = true })
+  device:set_field(expires_field, os.time() + pending_seconds, { persist = true })
   emit_entry_pending(device, slot_id, true)
   cosock.spawn(function()
-    socket.sleep(ENTRY_PENDING_SECONDS)
+    socket.sleep(pending_seconds)
     if device:get_field(token_field) ~= token then return end
     device:set_field(token_field, nil)
     device:set_field(expires_field, nil)

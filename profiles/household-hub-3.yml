@@ -90,6 +90,15 @@ preferences:
       minimum: 0
       maximum: 15
       default: 0
+  - name: entryPendingMinutes
+    title: Entry Pending Timeout (Minutes)
+    description: How long an arrived member remains eligible for a door-entry announcement
+    required: false
+    preferenceType: integer
+    definition:
+      minimum: 1
+      maximum: 60
+      default: 5
   - name: addHubTrigger
     title: Add Another Location Hub
     description: Flip this switch to create a second 10-member Location Hub
@@ -99,6 +108,7 @@ preferences:
       default: false
 
 metadata:
+  vid: 7d3716f0-f95b-36f8-b9a7-23c103135727
   deviceType: PresenceSensor
   ocfDeviceType: x.com.st.d.sensor.presence
   deviceTypeId: PresenceSensor

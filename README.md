@@ -22,7 +22,7 @@ A lightweight, **100% local SmartThings Edge driver** that consolidates up to **
 ## Quick Setup Guide
 
 ### Step 1: Install the Edge Driver
-1. Open the [**Wajo357 SmartThings Edge Drivers** invitation link](https://bestow-regional.api.smartthings.com/invite/o3jVLzv53R2V) and enroll your SmartThings Hub.
+1. Open the [**Wajo357 SmartThings Edge Drivers** invitation link](https://bestow-regional.api.smartthings.com/invite/WnlLK5ZN3B2K) and enroll your SmartThings Hub.
 2. Select **Available Drivers** and install **Location Presence Hub** onto your hub.
 
 ### Step 2: Create & Configure Your Location Presence Hub

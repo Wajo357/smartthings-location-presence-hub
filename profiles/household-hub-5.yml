@@ -138,7 +138,7 @@ preferences:
       default: false
 
 metadata:
-  vid: b5888760-edfd-33f7-a905-75892e5b243a
+  vid: bf7e8e1d-73cd-3479-85d5-a547f0158560
   deviceType: PresenceSensor
   ocfDeviceType: x.com.st.d.sensor.presence
   deviceTypeId: PresenceSensor
